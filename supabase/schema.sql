@@ -58,3 +58,38 @@ create trigger message_limit before insert on public.messages for each row execu
 create trigger message_prune after insert on public.messages for each row execute function private.message_prune();
 
 alter publication supabase_realtime add table public.members, public.messages;
+
+-- Reports: people can send them but never read them. Read them in the Supabase table editor.
+create table public.reports (
+  id bigint generated always as identity primary key,
+  created_at timestamptz not null default now(),
+  reason text not null check (reason in ('Mean or threatening','Spam','Sexual or gross','Sharing private info','Something else')),
+  member uuid not null,
+  member_name text not null,
+  message_id bigint,
+  evidence text not null,
+  reporter uuid not null default auth.uid(),
+  unique nulls not distinct (reporter, member, message_id)
+);
+alter table public.reports enable row level security;
+revoke all on public.reports from anon, authenticated;
+grant insert (reason, member, message_id) on public.reports to authenticated;
+create policy "members report others" on public.reports for insert to authenticated
+  with check (reporter = (select auth.uid()) and member <> (select auth.uid()) and exists (select 1 from public.members m where m.id = (select auth.uid())));
+
+-- The name and evidence are copied by the database, so a reporter cannot make them up.
+create function private.report_fill() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if (select count(*) from public.reports r where r.reporter = new.reporter and r.created_at > now() - interval '1 hour') >= 10 then
+    raise exception 'Too many reports' using errcode = 'P0001';
+  end if;
+  select m.name, 'Profile: ' || m.name || ' / ' || m.town || ' / ' || m.about into new.member_name, new.evidence from public.members m where m.id = new.member;
+  if not found then raise exception 'Already gone' using errcode = 'P0002'; end if;
+  if new.message_id is not null then
+    select g.room || ': ' || g.body into new.evidence from public.messages g where g.id = new.message_id and g.member = new.member;
+    if not found then raise exception 'Already gone' using errcode = 'P0002'; end if;
+  end if;
+  return new;
+end $$;
+revoke all on function private.report_fill() from public, anon, authenticated;
+create trigger report_fill before insert on public.reports for each row execute function private.report_fill();

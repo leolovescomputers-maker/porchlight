@@ -1,6 +1,6 @@
 # Porchlight
 
-An imaginary late-90s dial-up online service: modem sounds, live chat parlors, member profiles, letters, a homepage builder and a fuse box puzzle.
+An imaginary late-90s dial-up online service: modem sounds, live chat parlors, member profiles, letters, a homepage builder and a fuse box puzzle. Inspired by AOL 4.0
 
 - **Windows:** download `Porchlight.exe` from [Releases](https://github.com/leolovescomputers-maker/porchlight/releases/latest). It opens in its own window using Microsoft Edge.
 - **Any browser:** open `index.html`.

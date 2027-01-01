@@ -1,12 +1,17 @@
 # Porchlight
 
-An imaginary late-90s dial-up online service: modem sounds, letters, chat parlors, a homepage builder and a fuse box puzzle.
+An imaginary late-90s dial-up online service: modem sounds, live chat parlors, member profiles, letters, a homepage builder and a fuse box puzzle.
 
-- **Windows:** run `Porchlight.exe`. It opens in its own window using Microsoft Edge.
+- **Windows:** download `Porchlight.exe` from [Releases](https://github.com/leolovescomputers-maker/porchlight/releases/latest). It opens in its own window using Microsoft Edge.
 - **Any browser:** open `index.html`.
 
-These copies are offline: the people you meet are scripted. Live chat with other visitors works only on the hosted page.
+## Accounts and chat
 
-There are no passwords. Online, an account goes with your Claude sign-in; in these copies it stays on your computer.
+Sign up with just a porch name: no email or password. Your account lives on your computer, so clearing the app's data or switching computers means signing up again. Close it any time under "My account", which also deletes your parlor messages.
 
-Build the .exe with `windows\build.cmd` (uses the C# compiler included with Windows).
+The parlors and member profiles are public to anyone using Porchlight. Anyone marked "(regular)" is scripted, and so are the people who answer letters. Without a connection, only the scripted characters are there.
+
+## Building
+
+- `windows\build.cmd` builds the .exe with the C# compiler included with Windows.
+- `supabase/schema.sql` sets up the database. The key in `index.html` is Supabase's public one; the database rules decide what each person may do.

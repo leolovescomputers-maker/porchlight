@@ -133,7 +133,7 @@ const PAGES={
  recipes:['Kitchen Table',`<h2>Skillet cornbread for a slow connection</h2>${P('Heat the oven to 425°F with a 10-inch iron skillet inside.|Mix 1½ cups cornmeal, ½ cup flour, 2 teaspoons baking powder, ½ teaspoon baking soda and 1 teaspoon salt. Stir in 2 eggs, 1½ cups buttermilk and 3 tablespoons melted butter.|Melt another tablespoon of butter in the hot skillet, pour in the batter and bake 20 to 25 minutes, until the edges pull away. That is about one photograph at 28.8k.')}`],
  tech:['The Workbench',`<h2>Five ways to get a better line</h2>${P('Turn off call waiting before you dial. One ring can end a forty-minute download.|Use the shortest phone cord that reaches. Long coiled ones pick up noise.|Keep the modem off the top of the monitor.|Dial late. Most lines are quiet after eleven.|Put a note on the kitchen phone. This one works best.')}`],
  movies:['Screen Door Cinema',`<h2>Now showing at the Gull Point Drive-In</h2><h3>The Last Lighthouse Keeper's Accountant</h3>${P('Three foghorns out of four. Tense, damp, and surprisingly good on tax law.')}<h3>Night of the Enormous Cat</h3>${P('Two foghorns. The cat is only slightly large.')}`],
- help:['Help Desk',`<h2>Porch words that work</h2>${P('porch, letters, neighbors, parlors, rooms, homestead, fusebox, news, weather, recipes, tech, movies, help|Parlors are shared with real visitors. Anyone marked (regular) is scripted, and so are the people who answer letters.|Drag a window by its title bar. Use the strip along the bottom to bring one forward.|Letters, your porch name and your homestead are remembered in this browser only. Parlor talk is kept online for everyone.')}`]};
+ help:['Help Desk',`<h2>Porch words that work</h2>${P('porch, letters, neighbors, parlors, rooms, homestead, fusebox, news, weather, recipes, tech, movies, help|Parlors are shared with real visitors. Anyone marked (regular) is scripted, and so are the people who answer letters.|Drag a window by its title bar. Use the strip along the bottom to bring one forward.|Letters, your porch name and your homestead are remembered in this browser only. Parlor talk and member profiles are kept online for everyone.')}`]};
 const ROOMS=[['news','The Gazette','Local news and corrections','#8d2f2a'],['weather','Almanac','Skies for the week','#2d5f7c'],['recipes','Kitchen Table','Something for the skillet','#9a5512'],['tech','Workbench','Modems, cords and cures','#45505f'],['movies','Screen Door Cinema','Two honest reviews','#5a2a72'],['parlors','Parlors','Live conversation','#7d2858'],['fusebox','Fuse Box','Put out every light','#33293a'],['homestead','Homesteads','Build your own page','#3f6434'],['help','Help Desk','All the porch words','#6b4a35']];
 const FOLKS={
  RhubarbQueen:{up:'Judging pies',hi:'evening! just took something out of the oven',say:['rhubarb, always rhubarb','ha! you sound like my brother','hang on, oven timer','bring a fork and we can settle it'],on:{'pie|cake|cook|recipe|bread|food':'now you are talking. porch word: recipes. trust me on the cornbread'}},
@@ -173,15 +173,19 @@ function reply(who,txt){const f=FOLKS[who];for(const k in f.on)if(new RegExp(k,'
 
 /* ---------- real people: shared parlors and who is here ----------
    chat/<viewer id> = {lines:[{r:parlor, t:ms, x:text}]}, members/<viewer id> = {name,town,about,lamp,joined}; each person writes only their own.
-   No passwords: online the account belongs to the viewer's Claude sign-in, offline it is kept on this computer */
+   On claude.ai this uses the page's own storage and the viewer's Claude sign-in. Everywhere else (the .exe, a plain browser)
+   it uses Supabase: see supabase/schema.sql. The key below is the public one; the database rules decide who may do what */
+const SB={url:'https://zuulujeznrjxshlwacwq.supabase.co',key:'sb_publishable_3FarTafSXThDg_UMXy1FJQ_yoIoowKE',lib:'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js',sri:'sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p'};
+let sb=null,pending=true;
 let db,room,uid,members=new Map(),memReady=false,local=load('acct',null),others=[],chat=new Map(),ready=false,sending=Promise.resolve(),state='Looking for the line...';
-const hosted=()=>!!window.claude?.use, mine=()=>db?members.get(uid):hosted()?null:local;
+const hosted=()=>!!window.claude?.use, mine=()=>db?members.get(uid):hosted()?null:local; // local: an account made with no connection
 const txt=(v,n)=>typeof v==='string'?v.slice(0,n):'', lampOf=m=>/^#[0-9a-f]{6}$/i.test(m?.lamp)?m.lamp:'#ffe39a';
 function nameOf(id){const m=members.get(id),n=txt(m?.name,16);if(!n)return 'Someone';for(const [k,o] of members)if(k!==id&&txt(o.name,16).toLowerCase()===n.toLowerCase()&&(+o.joined<+m.joined||(+o.joined===+m.joined&&k<id)))return n+' (2)';return n}
 function acctChanged(){const m=mine(),n=$('#name');if(m){n.value=m.name;n.readOnly=true;if(me!==m.name){me=m.name;if(on){here();tick()}}}else n.readOnly=false;$('#who0').textContent=m?`Welcome back, ${m.name}.`:'New here?';$('#join').textContent=m?'My account':'Sign up';netChanged()}
 function netChanged(){wins.get('neighbors')?.draw();wins.get('parlors')?.draw()}
 async function connect(){
- if(!window.claude?.use){state='Offline copy: only the scripted regulars are here.';return netChanged()}
+ if(!hosted())return connectSb();
+ pending=false;
  const quiet=p=>p.catch(()=>null);
  quiet(claude.use('room')).then(r=>{room=r;if(!r)return;here();r.onPeers(c=>{others=c.peers.filter(p=>!p.isMe&&p.kind==='viewer'&&p.presence.porch);netChanged()},()=>{others=[];netChanged()})});
  const [d,u]=await Promise.all([quiet(claude.use('db')),quiet(claude.use('user'))]);uid=u?await quiet(u.id()):null;
@@ -190,9 +194,28 @@ async function connect(){
  const slow=setTimeout(()=>{state='The live parlors are not answering yet.';netChanged()},10000);
  db.collection('members').onSnapshot(s=>{members=new Map(s.docs.map(x=>[x.id,x.data()]));if(!s.metadata.fromCache)memReady=true;acctChanged()},()=>{memReady=false});
  db.collection('chat').onSnapshot(s=>{chat=new Map(s.docs.map(x=>[x.id,x.data()]));if(!s.metadata.fromCache){ready=true;clearTimeout(slow);state='Live: anyone who can open this page can read this.'}netChanged()},()=>{clearTimeout(slow);ready=false;state='The line dropped. Reload to reconnect.';netChanged()})}
+function addLine(m){const old=chat.get(m.member)?.lines||[],k='m'+m.id;if(old.some(l=>l.k===k))return;chat.set(m.member,{lines:[...old,{k,r:m.room,t:Date.parse(m.created_at),x:m.body}].slice(-200)})}
+const addMember=m=>members.set(m.id,{...m,joined:Date.parse(m.joined)}), ok=r=>{if(r.error)throw r.error;return r.data};
+async function connectSb(){
+ const off=()=>{pending=false;if(!db)state='No connection: only the scripted regulars are here.';acctChanged()};
+ try{await new Promise((y,n)=>{const e=document.createElement('script');e.src=SB.lib;e.integrity=SB.sri;e.crossOrigin='anonymous';e.onload=y;e.onerror=n;setTimeout(n,15000);document.head.append(e)});
+  sb=supabase.createClient(SB.url,SB.key);uid=(await sb.auth.getSession()).data.session?.user.id||null;
+  const pull=async()=>{const rs=Object.keys(PARLOR),[ms,...ls]=await Promise.all([sb.from('members').select('*').order('joined',{ascending:false}).limit(500),...rs.map(r=>sb.from('messages').select('*').eq('room',r).order('id',{ascending:false}).limit(60))]);
+   const a=ok(ms),b=ls.map(ok);members=new Map();a.forEach(addMember);if(uid&&!members.has(uid))ok(await sb.from('members').select('*').eq('id',uid)).forEach(addMember);b.forEach(l=>l.reverse().forEach(addLine))};
+  await pull();
+  db={doc:p=>({set:async d=>{if(!p.startsWith('members/'))return;if(!uid)uid=ok(await sb.auth.signInAnonymously()).user.id;const {name,town,about,lamp}=d,v={name,town,about,lamp};ok(members.has(uid)?await sb.from('members').update(v).eq('id',uid).select().single():await sb.from('members').insert(v).select().single())},
+   delete:async()=>{if(p.startsWith('members/'))ok(await sb.from('members').delete().eq('id',uid))}})};
+  ready=memReady=true;pending=false;state='Live: anyone using Porchlight can read this.';acctChanged();
+  const ch=sb.channel('porch',{config:{presence:{key:crypto.randomUUID()}}}),self=()=>ch.presenceState();let first=true,up=false;
+  room={presence:async p=>{if(up)await(p.porch?ch.track({porch:p.porch,id:uid,tab}):ch.untrack())}};const tab=crypto.randomUUID();
+  ch.on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},async e=>{if(!members.has(e.new.member)){const q=await sb.from('members').select('*').eq('id',e.new.member);(q.data||[]).forEach(addMember)}addLine(e.new);netChanged()})
+   .on('postgres_changes',{event:'*',schema:'public',table:'members'},e=>{if(e.eventType==='DELETE'){members.delete(e.old.id);chat.delete(e.old.id)}else addMember(e.new);acctChanged()})
+   .on('presence',{event:'sync'},()=>{others=Object.values(self()).flat().filter(p=>p.tab!==tab&&(!uid||p.id!==uid)&&typeof p.porch==='string').map(p=>({by:p.id,presence:{porch:p.porch}}));netChanged()})
+   .subscribe(async s=>{up=s==='SUBSCRIBED';if(up){here();if(!first)await pull().catch(()=>{});first=false;state='Live: anyone using Porchlight can read this.'}else if(s!=='CLOSED')state='Live updates dropped. Trying again...';netChanged()});
+ }catch{off()}}
 const here=()=>room?.presence({porch:on?me:null}).catch(()=>{});
-function liveLines(r){const out=[];for(const [id,d] of chat)if(Array.isArray(d?.lines))for(const l of d.lines)if(l&&l.r===r&&typeof l.x==='string')out.push({k:id+l.t,t:+l.t||0,who:nameOf(id),x:l.x.slice(0,200)});return out.sort((a,b)=>a.t-b.t).slice(-60)}
-function post(r,x){const l={r,t:Date.now(),x},id=uid;sending=sending.then(()=>{const old=chat.get(uid)?.lines,d={lines:[...(Array.isArray(old)?old:[]).filter(o=>o.t!==l.t),l].slice(-30)};chat.set(id,d);return db.doc('chat/'+id).set(d)}).catch(()=>toast('That did not reach the parlor. You may only have permission to read here.'));return sending}
+function liveLines(r){const out=[];for(const [id,d] of chat)if(Array.isArray(d?.lines))for(const l of d.lines)if(l&&l.r===r&&typeof l.x==='string')out.push({k:l.k||id+l.t,t:+l.t||0,who:nameOf(id),x:l.x.slice(0,200)});return out.sort((a,b)=>a.t-b.t).slice(-60)}
+function post(r,x){if(sb)return sb.from('messages').insert({room:r,body:x}).select().single().then(q=>{addLine(ok(q));netChanged()}).catch(e=>toast(e?.code==='P0001'?'Slow down a little, then try again.':'That did not reach the parlor. Try again.'));const l={r,t:Date.now(),x},id=uid;sending=sending.then(()=>{const old=chat.get(uid)?.lines,d={lines:[...(Array.isArray(old)?old:[]).filter(o=>o.t!==l.t),l].slice(-30)};chat.set(id,d);return db.doc('chat/'+id).set(d)}).catch(()=>toast('That did not reach the parlor. You may only have permission to read here.'));return sending}
 
 /* ---------- places ---------- */
 const spot=(k,label,tx,ty,shape,art)=>`<g class="spot" role="button" tabindex="0" data-open="${k}" aria-label="${label}">${art}<path class="glow" d="${shape}"/><text class="tag" x="${tx}" y="${ty}" text-anchor="middle">${label}</text></g>`;
@@ -269,15 +292,15 @@ $('#name').value=load('name','NightMoth98');
 /* ---------- accounts ---------- */
 const serr=t=>$('#serr').textContent=t;let sure=0;
 $('#join').onclick=()=>{const m=mine();serr('');sure=0;$('#sdel').textContent='Close my account';$('#suh').textContent=m?'My account':'Sign up';$('#sgo').textContent=m?'Save changes':'Create my account';$('#sdel').hidden=!m;$('#sname').value=m?.name||'';$('#stown').value=m?.town||'';$('#sabout').value=m?.about||'';$('#slamp').value=lampOf(m);
- $('#swhere').textContent=hosted()?'No password needed: your account goes with your Claude sign-in. Everyone who can open this page can see what you put here.':'No password needed: this account is kept only on this computer.';$('#signon').hidden=true;$('#signup').hidden=false;$('#sname').focus()};
+ $('#swhere').textContent=hosted()?'No password needed: your account goes with your Claude sign-in. Everyone who can open this page can see what you put here.':db||pending?'No password or email needed. Your account lives on this computer, so it is lost if you clear its data or switch computers. Everyone using Porchlight can see what you put here.':'No connection right now, so this account will only work on this computer.';$('#signon').hidden=true;$('#signup').hidden=false;$('#sname').focus()};
 $('#sback').onclick=idle;
 const cant='That did not save. You may only have permission to look around here.';
 $('#signup').onsubmit=async e=>{e.preventDefault();const name=$('#sname').value.trim().replace(/\s+/g,' '),low=name.toLowerCase();
  if(!/^[a-z0-9_ ]{3,16}$/i.test(name))return serr('Use 3 to 16 letters, numbers, spaces or _.');
- if(hosted()&&!memReady)return serr(state.startsWith('Live chat is not')?'Sign in to Claude to make an account here.':'Still connecting. Try again in a moment.');
+ if(pending||(hosted()&&!memReady))return serr(state.startsWith('Live chat is not')?'Sign in to Claude to make an account here.':'Still connecting. Try again in a moment.');
  if(low==='porchlight'||low==='someone'||Object.keys(FOLKS).some(f=>f.toLowerCase()===low)||[...members].some(([k,m])=>k!==uid&&txt(m.name,16).toLowerCase()===low))return serr('That porch name is taken. Try another.');
  const old=mine(),d={name,town:$('#stown').value.trim(),about:$('#sabout').value.trim(),lamp:$('#slamp').value,joined:old?.joined||Date.now()};
- $('#sgo').disabled=true;try{if(db){await db.doc('members/'+uid).set(d);members.set(uid,d)}else{local=d;save('acct',d)}save('name',name);acctChanged();idle();$('#who0').textContent=old?'Saved.':`You are all set, ${name}. Dial in!`}catch{serr(cant)}$('#sgo').disabled=false};
+ $('#sgo').disabled=true;try{if(db){await db.doc('members/'+uid).set(d);members.set(uid,d)}else{local=d;save('acct',d)}save('name',name);acctChanged();idle();$('#who0').textContent=old?'Saved.':`You are all set, ${name}. Dial in!`}catch(e){serr(e?.code==='23505'?'That porch name is taken. Try another.':e?.code==='23514'?'That porch name or text is not allowed. Try another.':e?.code==='anonymous_provider_disabled'?'Sign-up is not switched on yet.':cant)}$('#sgo').disabled=false};
 $('#sdel').onclick=async()=>{if(!sure++){$('#sdel').textContent='Really close it? Click again';return}try{if(db){await sending;await db.doc('chat/'+uid).delete();await db.doc('members/'+uid).delete();chat.delete(uid);members.delete(uid)}else{local=null;save('acct',null)}$('#name').value='NightMoth98';save('name','NightMoth98');acctChanged();idle()}catch{serr(cant)}};
 acctChanged();
 

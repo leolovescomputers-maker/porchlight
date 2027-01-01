@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Porchlight</title>
+<meta name="claude:search" content="A playable imaginary dial-up online service in the style of late-1990s desktop software. Sign up for a porch name and profile, listen to the modem connect, then open letters, chat live with other visitors in the parlors, message scripted neighbors, read the news, build a homepage and play a puzzle. Plum, marigold and grey beveled windows over an illustrated porch at dusk. Retro internet simulator, 90s online service.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@700;800&display=swap">
+<style>
+:root{--plum:#4a1f4f;--deep:#2b1233;--gold:#ffc145;--rust:#c8452d;--face:#d6cfc8;--hi:#fff;--lo:#7d7370;--ink:#1f1420;--paper:#fffdf7}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:light;background:var(--deep);color:var(--ink);font:15px/1.45 Verdana,Tahoma,Geneva,sans-serif;overflow:hidden}
+h1,h2,h3,.logo{font-family:Grandstander,"Trebuchet MS",sans-serif;line-height:1.1;margin:0}
+button,input,textarea,select{font:inherit;color:inherit}
+button{min-height:44px;padding:6px 14px;background:var(--face);border:2px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);cursor:pointer}
+button:active,button[aria-pressed=true]{border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+button:disabled{color:#6b6260;cursor:default}
+button.go{background:var(--gold);font-weight:bold}
+input,textarea,select{width:100%;min-height:44px;font-size:16px;padding:8px;background:var(--paper);border:2px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);border-radius:0}
+textarea{resize:vertical;display:block}
+:focus-visible{outline:3px solid var(--rust);outline-offset:1px}
+label{display:block;margin-bottom:10px}
+p{margin:0 0 10px}
+[hidden]{display:none!important}
+.inset{background:var(--paper);border:2px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);padding:10px;overflow:auto;overflow-wrap:anywhere}
+.row{display:flex;gap:8px;align-items:center}.row>input{flex:1}
+.fill{display:flex;flex-direction:column;gap:8px;height:100%}.fill>.inset{flex:1;min-height:90px}
+
+#gate{height:100%;display:grid;place-items:center;padding:16px;overflow:auto;background:linear-gradient(#2b1233,#7a3358 62%,#e2804f)}
+#gate .box{width:min(560px,100%);background:var(--face);border:2px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);box-shadow:8px 8px 0 #0005}
+#gate .top{background:var(--plum);color:#fff;padding:18px 20px;display:flex;gap:16px;align-items:center}
+#gate .top svg{width:56px;flex:none}
+#gate h1{font-size:40px;font-weight:800}
+#gate form,#dial{padding:18px 20px}
+#dial svg{width:100%;display:block;margin-bottom:12px}
+#moth{transition:transform 1.5s ease-in-out}
+#say{min-height:3em}
+.small{font-size:13px}
+
+#app{height:100%;display:flex;flex-direction:column}
+#bar{display:flex;gap:4px;padding:4px;background:var(--face);border-bottom:2px solid var(--lo);overflow-x:auto;flex:none}
+#bar button{flex:none;display:flex;align-items:center;gap:7px;padding:4px 11px}
+#bar svg{width:24px;height:24px}
+#word{display:flex;gap:4px;padding:4px;background:var(--plum);flex:none;align-items:center}
+#word .logo{color:var(--gold);font-size:22px;padding:4px 8px 0;flex:none}
+#desk{flex:1;position:relative;overflow:hidden;background:linear-gradient(#3b1842,#8b3f5b 70%,#d9774c)}
+#tasks{display:flex;gap:4px;padding:4px;background:var(--face);flex:none;overflow-x:auto;align-items:center}
+#tasks button{flex:none;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#clock{margin-left:auto;padding:0 8px;flex:none;font-size:13px}
+.win{position:absolute;display:flex;flex-direction:column;background:var(--face);border:2px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);box-shadow:5px 5px 0 #0004;max-width:100%;max-height:100%}
+.win header{display:flex;align-items:center;background:#7d6f7c;color:#fff;font-weight:bold;touch-action:none;cursor:move;user-select:none;padding-left:10px}
+.win.on header{background:var(--plum)}
+.win header span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.win header button{color:var(--ink);padding:0;width:44px;font-weight:bold}
+.win .body{flex:1;overflow:auto;padding:10px;min-height:0}
+#toast{position:absolute;right:14px;bottom:14px;background:var(--gold);padding:12px 16px;border:2px solid var(--ink);z-index:99999;font-weight:bold;max-width:300px}
+
+.scene{display:block;width:100%;background:var(--deep)}
+.spot{cursor:pointer}.spot:hover .glow,.spot:focus-visible .glow{opacity:.45}.glow{opacity:0;fill:#ffc145}
+.tag{font:bold 14px Verdana,sans-serif;fill:#fff;paint-order:stroke;stroke:#2b1233;stroke-width:4px}
+.list{list-style:none;margin:0;padding:0}
+.list button{width:100%;text-align:left;border:0;border-bottom:1px solid #d8cdbd;background:none;display:flex;gap:10px}
+.list button:hover{background:#ffeab8}.list .new{font-weight:bold}
+.list span:first-child{width:38%;flex:none;overflow:hidden;text-overflow:ellipsis}
+.rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.rooms button{min-height:84px;color:#fff;text-align:left;font:700 19px/1.1 Grandstander,sans-serif;border-color:#fff8 #0006 #0006 #fff8}
+.rooms small{display:block;font:13px/1.3 Verdana,sans-serif;margin-top:5px}
+article{background:var(--paper);padding:16px}article h2{font-size:27px;margin-bottom:10px}article h3{font-size:19px;margin:16px 0 5px}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;max-width:330px;margin:10px auto}
+.grid button{aspect-ratio:1;padding:0;background:#3a2740}.grid button.lit{background:var(--gold)}
+#app .page{padding:18px;min-height:210px;text-align:center}.page h2{font-size:30px;margin-bottom:8px}
+@media(max-width:640px){.win{left:0!important;top:0!important;width:100%!important;height:100%!important}#word .logo{display:none}}
+@media(prefers-reduced-motion:reduce){#moth{transition:none}}
+</style></head><body>
+
+<div id="gate"><div class="box">
+ <div class="top"><svg viewBox="0 0 56 64" aria-hidden="true"><path d="M28 2v8" stroke="#fff" stroke-width="4"/><path d="M10 24Q28 0 46 24z" fill="#c8452d"/><path d="M14 24h28l-5 28H19z" fill="#ffc145"/><path d="M28 24h14l-5 28h-9z" fill="#f09a2c"/><path d="M15 52h26v7H15z" fill="#c8452d"/></svg>
+ <div><h1>Porchlight</h1><div>We'll leave it on for you.</div></div></div>
+ <form id="signon">
+  <label>Porch name <input id="name" maxlength="16" autocomplete="off" value="NightMoth98"></label>
+  <label>Dial from <select id="num"><option>Maple Hollow, 555-0142</option><option>Dunmore Flats, 555-0177</option><option>Gull Point, 555-0109</option></select></label>
+  <label class="row"><input id="snd" type="checkbox" checked style="width:24px;min-height:24px;flex:none"> Modem and chime sounds</label>
+  <div class="row"><button class="go">Dial in</button><button type="button" id="skip">Skip the dialing</button></div>
+  <div style="margin-top:12px"><span id="who0">New here?</span> <button type="button" id="join">Sign up</button></div>
+  <p class="small" style="margin:14px 0 0">An imaginary town with real visitors. Your porch name, profile and what you say in the parlors can be seen by anyone who can open this page. The regulars are scripted.</p>
+ </form>
+ <form id="signup" hidden style="padding:18px 20px">
+  <h2 id="suh" style="margin-bottom:12px">Sign up</h2>
+  <label>Pick a porch name <input id="sname" required minlength="3" maxlength="16" autocomplete="off" placeholder="3 to 16 letters, numbers, spaces or _"></label>
+  <label>Where your porch is (optional) <input id="stown" maxlength="30" autocomplete="off" placeholder="A made-up town is fine"></label>
+  <label>About you (optional) <textarea id="sabout" rows="2" maxlength="160"></textarea></label>
+  <label>Lamp color <select id="slamp"><option value="#ffe39a">Honey</option><option value="#ff9f7a">Ember</option><option value="#a8e6ff">Frost</option><option value="#d9b3ff">Lilac</option></select></label>
+  <p class="small" id="swhere"></p><p id="serr" role="alert" style="color:#8d2213;font-weight:bold"></p>
+  <div class="row" style="flex-wrap:wrap"><button class="go" id="sgo">Create my account</button><button type="button" id="sback">Back</button><button type="button" id="sdel" hidden>Close my account</button></div>
+ </form>
+ <div id="dial" hidden>
+  <svg viewBox="0 0 520 190" role="img" aria-label="A moth following telephone wires to a lit porch lamp"><defs><linearGradient id="dusk" x2="0" y2="1"><stop stop-color="#2b1233"/><stop offset="1" stop-color="#a94e5c"/></linearGradient></defs>
+  <path fill="url(#dusk)" d="M0 0h520v190H0z"/><path d="M0 150q130-50 260-12t260-14v66H0z" fill="#5b2850"/><path d="M0 170q180-26 520-6v26H0z" fill="#241029"/>
+  <g stroke="#1a0b1f" stroke-width="7"><path d="M60 50v130M210 50v130M360 50v130M34 62h52M184 62h52M334 62h52"/></g><path d="M0 52q30 16 60 10 75 42 150 0 75 42 150 0 50 30 100 8" fill="none" stroke="#1a0b1f" stroke-width="2.5"/>
+  <path d="M436 190V92l48-34 48 34v98z" fill="#1a0b1f"/><circle id="halo" cx="462" cy="112" r="44" fill="#ffc145" opacity=".08"/><path id="bulb" d="M454 102h16l-3 22h-10z" fill="#6d5a50"/>
+  <g id="moth"><path d="M52 40Q30 18 30 44q4 12 22 4 18 8 22-4 0-26-22-4z" fill="#f6e3c0"/><path d="M52 36v18" stroke="#7a4a2c" stroke-width="5" stroke-linecap="round"/></g></svg>
+  <p id="say" role="status"></p><button id="cancel">Hang up</button>
+ </div>
+</div></div>
+
+<div id="app" hidden>
+ <nav id="bar" aria-label="Main"></nav>
+ <form id="word"><span class="logo">Porchlight</span><input id="kw" aria-label="Porch word" placeholder="Type a porch word: weather, recipes, fusebox" autocomplete="off"><button class="go">Go</button></form>
+ <main id="desk"><div id="toast" role="status" hidden></div></main>
+ <div id="tasks"></div>
+</div>
+
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'), pick=a=>a[Math.random()*a.length|0];
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('porch.'+k))??d}catch{return d}}, save=(k,v)=>{try{localStorage.setItem('porch.'+k,JSON.stringify(v))}catch{}};
+let me='NightMoth98', on=false, started=0, z=10, timers=[], run=0;
+
+/* ---------- sound: all synthesized ---------- */
+let ac,live=[];
+const sound=()=>$('#snd').checked;
+function audio(){try{ac??=new (window.AudioContext||webkitAudioContext)();ac.resume()}catch{}}
+function tone(fs,t,d,v=.05,type='sine'){if(!ac||!sound())return;for(const f of fs){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime+t);g.gain.setTargetAtTime(0,ac.currentTime+t+d*.8,d*.08);o.connect(g).connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+d+.1);live.push(o)}}
+function hiss(t,d){if(!ac||!sound())return;const b=ac.createBuffer(1,ac.sampleRate*d,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(.6+.4*Math.sin(i/900));const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=1700;f.Q.value=.8;g.gain.value=.05;s.connect(f).connect(g).connect(ac.destination);s.start(ac.currentTime+t);live.push(s)}
+function hush(){live.forEach(s=>{try{s.stop()}catch{}});live=[]}
+function modem(){tone([350,440],0,.8);[[770,1336],[770,1336],[770,1336],[941,1336],[697,1209],[770,1209],[697,1336]].forEach((p,i)=>tone(p,.9+i*.13,.09));tone([2100],2.3,.9,.04);tone([1200,2400],3.3,.5,.03,'square');hiss(3.8,1.6);tone([980,1650],4.1,.7,.03)}
+const chime=()=>{tone([660],0,.16);tone([880],.15,.16);tone([1320],.3,.4)}, knock=()=>{tone([190],0,.07,.15,'triangle');tone([170],.15,.07,.15,'triangle')};
+
+/* ---------- content ---------- */
+const P=s=>s.split('|').map(x=>`<p>${x}</p>`).join('');
+const PAGES={
+ news:['The Stoop Gazette',`<h2>Footbridge reopens after the great goose standoff</h2>${P('Foot traffic returned to Maple Hollow on Thursday, eleven days after a pair of geese claimed the middle of the bridge as a nest site.|"We tried lettuce. We tried reasoning," said the bridge warden. In the end, the geese simply left.')}<h3>Library adds a second computer</h3>${P('The sign-up sheet is already full until Tuesday week. Sessions are thirty minutes, and the librarian does have a whistle.')}<h3>Corrections</h3>${P('Last week we reported that the pie contest was a tie. It was a pie contest. The winner was rhubarb.')}`],
+ weather:['Almanac',`<h2>Tonight: clear, with moths</h2>${P('Low of 54. A light wind out of the west, enough to move a porch swing but not enough to blame it on.')}<h3>Tomorrow</h3>${P('High of 71, hazy early. Good drying weather until about four.')}<h3>Weekend</h3>${P('Rain on Saturday, 48 to 60. Sunday makes up for it, 66 and bright.')}`],
+ recipes:['Kitchen Table',`<h2>Skillet cornbread for a slow connection</h2>${P('Heat the oven to 425°F with a 10-inch iron skillet inside.|Mix 1½ cups cornmeal, ½ cup flour, 2 teaspoons baking powder, ½ teaspoon baking soda and 1 teaspoon salt. Stir in 2 eggs, 1½ cups buttermilk and 3 tablespoons melted butter.|Melt another tablespoon of butter in the hot skillet, pour in the batter and bake 20 to 25 minutes, until the edges pull away. That is about one photograph at 28.8k.')}`],
+ tech:['The Workbench',`<h2>Five ways to get a better line</h2>${P('Turn off call waiting before you dial. One ring can end a forty-minute download.|Use the shortest phone cord that reaches. Long coiled ones pick up noise.|Keep the modem off the top of the monitor.|Dial late. Most lines are quiet after eleven.|Put a note on the kitchen phone. This one works best.')}`],
+ movies:['Screen Door Cinema',`<h2>Now showing at the Gull Point Drive-In</h2><h3>The Last Lighthouse Keeper's Accountant</h3>${P('Three foghorns out of four. Tense, damp, and surprisingly good on tax law.')}<h3>Night of the Enormous Cat</h3>${P('Two foghorns. The cat is only slightly large.')}`],
+ help:['Help Desk',`<h2>Porch words that work</h2>${P('porch, letters, neighbors, parlors, rooms, homestead, fusebox, news, weather, recipes, tech, movies, help|Parlors are shared with real visitors. Anyone marked (regular) is scripted, and so are the people who answer letters.|Drag a window by its title bar. Use the strip along the bottom to bring one forward.|Letters, your porch name and your homestead are remembered in this browser only. Parlor talk is kept online for everyone.')}`]};
+const ROOMS=[['news','The Gazette','Local news and corrections','#8d2f2a'],['weather','Almanac','Skies for the week','#2d5f7c'],['recipes','Kitchen Table','Something for the skillet','#9a5512'],['tech','Workbench','Modems, cords and cures','#45505f'],['movies','Screen Door Cinema','Two honest reviews','#5a2a72'],['parlors','Parlors','Live conversation','#7d2858'],['fusebox','Fuse Box','Put out every light','#33293a'],['homestead','Homesteads','Build your own page','#3f6434'],['help','Help Desk','All the porch words','#6b4a35']];
+const FOLKS={
+ RhubarbQueen:{up:'Judging pies',hi:'evening! just took something out of the oven',say:['rhubarb, always rhubarb','ha! you sound like my brother','hang on, oven timer','bring a fork and we can settle it'],on:{'pie|cake|cook|recipe|bread|food':'now you are talking. porch word: recipes. trust me on the cornbread'}},
+ DialToneDan:{up:'Fixing a modem',hi:'hey, you got through! what speed?',say:['have you tried a shorter cord','i can hear a 28.8 from across the street','my sister just picked up the phone, brb','line noise. say again?'],on:{'modem|slow|computer|internet|speed|56|28':'56k on paper, 44 on a good night. turn off call waiting first'}},
+ gull_watcher:{up:'On the pier',hi:'shh. there are nine of them out here',say:['one is looking at me','they know about the sandwich','tide is going out','writing that down in the logbook'],on:{'bird|gull|goose|geese|sea|beach':'the geese and the gulls do not speak. long story'}},
+ Velvet_Toad:{up:'Making a mixtape',hi:'you are up late too',say:['side B is where the good stuff goes','that should be a song title','i only own one lamp and it is purple','ok that made me laugh'],on:{'music|song|tape|band|guitar':'ninety minute tape. no skips. handwriting on the label matters'}}};
+const PARLOR={ 'The Front Steps':['anybody else have moths tonight','we have ONE moth and he has a name','who has the good lemonade recipe','hello from Gull Point','my mom needs the phone in ten minutes','is it still raining over there'],'Night Owls':['cannot sleep, reorganized the spoons','what is everyone listening to','the fridge is humming in B flat','2 am is the best time to download','i can see your light from here. kidding. mostly'],'Trading Post':['offering: one lava lamp, slightly tired','will trade tomatoes for printer ribbon','looking for the other half of a walkie talkie set','has anyone got a spare mouse ball','still have the accordion. still.']};
+const FIRST=[{id:1,from:'The Lamplighter',sub:'Your light is on',text:'Welcome to the porch!\n\nThe mailbox is yours, the parlors are open all night, and the newspaper lands on the steps whenever it feels like it.\n\nTry the porch word "fusebox" when you have a minute.\n\nThe Lamplighter'},{id:2,from:'RhubarbQueen',sub:'pie contest, need a witness',text:'They are calling it a TIE. Please write back and say you saw the crust.'},{id:3,from:'DialToneDan',sub:'RE: RE: that buzzing noise',text:'It was the lamp. It is always the lamp.\n\nMove the modem a foot to the left.'}];
+let mail=load('mail',FIRST);
+const icon={porch:'<path d="M3 12 12 4l9 8v9H3z" fill="#c8452d"/><path d="M9 21v-7h6v7z" fill="#ffc145"/>',letters:'<path d="M2 6h20v13H2z" fill="#fffdf7" stroke="#4a1f4f" stroke-width="2"/><path d="m2 6 10 8 10-8" fill="none" stroke="#4a1f4f" stroke-width="2"/>',write:'<path d="m4 20 2-6L17 3l4 4L10 18z" fill="#ffc145" stroke="#4a1f4f" stroke-width="2"/>',neighbors:'<circle cx="8" cy="8" r="4" fill="#c8452d"/><circle cx="17" cy="9" r="3.5" fill="#4a1f4f"/><path d="M1 21q7-14 14 0z" fill="#c8452d"/><path d="M12 21q6-12 11 0z" fill="#4a1f4f"/>',parlors:'<path d="M2 4h14v10H8l-4 4v-4H2z" fill="#4a1f4f"/><path d="M10 10h12v9h-2v3l-4-3h-6z" fill="#ffc145"/>',rooms:'<path d="M5 2h14v20H5z" fill="#8b4a2a"/><path d="M8 5h8v6H8z" fill="#ffc145"/><circle cx="16" cy="14" r="1.5" fill="#ffc145"/>',homestead:'<path d="M3 3h18v18H3z" fill="#3f6434"/><path d="M6 7h12M6 11h12M6 15h7" stroke="#fff" stroke-width="2"/>',off:'<path d="M12 3v9M6 7a8 8 0 1 0 12 0" fill="none" stroke="#c8452d" stroke-width="3"/>'};
+$('#bar').innerHTML=[['porch','Porch'],['letters','Letters'],['write','Write'],['neighbors','Neighbors'],['parlors','Parlors'],['rooms','Rooms'],['homestead','Homestead'],['off','Sign off']].map(([k,t])=>`<button data-open="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${icon[k]}</svg>${t}</button>`).join('');
+
+/* ---------- windows ---------- */
+const wins=new Map();
+function front(id){for(const [k,w] of wins)w.classList.toggle('on',k===id);const w=wins.get(id);if(w)w.style.zIndex=++z;tasks()}
+function shut(id){const w=wins.get(id);if(!w)return;w.bye?.();w.remove();wins.delete(id);const top=[...wins].sort((a,b)=>b[1].style.zIndex-a[1].style.zIndex)[0];top?front(top[0]):tasks()}
+function tasks(){$('#tasks').innerHTML=[...wins].map(([k,w])=>`<button data-task="${esc(k)}" aria-pressed="${w.classList.contains('on')}">${esc(w.title0)}</button>`).join('')+'<span id="clock"></span>';tick()}
+function tick(){const c=$('#clock');if(c&&on)c.textContent=me+', online '+Math.floor((Date.now()-started)/60000)+' min'}
+function win(id,title,html,wd=460,ht=400){
+ if(wins.has(id)){front(id);return null}
+ const w=document.createElement('section'),d=$('#desk'),n=wins.size;
+ w.className='win';w.title0=title;w.setAttribute('aria-label',title);
+ w.innerHTML=`<header><span>${esc(title)}</span><button aria-label="Close ${esc(title)}">X</button></header><div class="body">${html}</div>`;
+ wd=Math.min(wd,d.clientWidth-8);ht=Math.min(ht,d.clientHeight-8);
+ w.style.cssText=`width:${wd}px;height:${ht}px;left:${Math.min(14+n*30,d.clientWidth-wd-4)}px;top:${Math.min(10+n*26,d.clientHeight-ht-4)}px`;
+ d.append(w);wins.set(id,w);front(id);
+ $('header button',w).onclick=()=>shut(id);
+ w.addEventListener('pointerdown',()=>{if(!w.classList.contains('on'))front(id)});
+ const h=$('header',w);
+ h.onpointerdown=e=>{if(e.target.closest('button'))return;const x=e.clientX-w.offsetLeft,y=e.clientY-w.offsetTop;h.setPointerCapture(e.pointerId);h.onpointermove=m=>{w.style.left=Math.max(60-w.offsetWidth,Math.min(d.clientWidth-60,m.clientX-x))+'px';w.style.top=Math.max(0,Math.min(d.clientHeight-44,m.clientY-y))+'px'}};
+ h.onpointerup=h.onpointercancel=()=>h.onpointermove=null;
+ return w}
+let tt;function toast(s){const t=$('#toast');t.textContent=s;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,4500)}
+function later(f,ms){const r=run;timers.push(setTimeout(()=>{if(on&&r===run)f()},ms))}
+function line(log,who,txt){const p=document.createElement('p'),b=document.createElement('b');b.textContent=who+': ';b.style.color=who===me?'#a3321d':'#4a1f4f';p.append(b,txt);p.style.margin='0 0 5px';log.append(p);while(log.children.length>200)log.firstChild.remove();log.scrollTop=log.scrollHeight}
+function reply(who,txt){const f=FOLKS[who];for(const k in f.on)if(new RegExp(k,'i').test(txt))return f.on[k];if(/\b(hi|hey|hello)\b/i.test(txt))return f.hi;if(/\b(bye|night)\b/i.test(txt))return 'night! leave the light on';return pick(f.say)}
+
+/* ---------- real people: shared parlors and who is here ----------
+   chat/<viewer id> = {lines:[{r:parlor, t:ms, x:text}]}, members/<viewer id> = {name,town,about,lamp,joined}; each person writes only their own.
+   No passwords: online the account belongs to the viewer's Claude sign-in, offline it is kept on this computer */
+let db,room,uid,members=new Map(),memReady=false,local=load('acct',null),others=[],chat=new Map(),ready=false,sending=Promise.resolve(),state='Looking for the line...';
+const hosted=()=>!!window.claude?.use, mine=()=>db?members.get(uid):hosted()?null:local;
+const txt=(v,n)=>typeof v==='string'?v.slice(0,n):'', lampOf=m=>/^#[0-9a-f]{6}$/i.test(m?.lamp)?m.lamp:'#ffe39a';
+function nameOf(id){const m=members.get(id),n=txt(m?.name,16);if(!n)return 'Someone';for(const [k,o] of members)if(k!==id&&txt(o.name,16).toLowerCase()===n.toLowerCase()&&(+o.joined<+m.joined||(+o.joined===+m.joined&&k<id)))return n+' (2)';return n}
+function acctChanged(){const m=mine(),n=$('#name');if(m){n.value=m.name;n.readOnly=true;if(me!==m.name){me=m.name;if(on){here();tick()}}}else n.readOnly=false;$('#who0').textContent=m?`Welcome back, ${m.name}.`:'New here?';$('#join').textContent=m?'My account':'Sign up';netChanged()}
+function netChanged(){wins.get('neighbors')?.draw();wins.get('parlors')?.draw()}
+async function connect(){
+ if(!window.claude?.use){state='Offline copy: only the scripted regulars are here.';return netChanged()}
+ const quiet=p=>p.catch(()=>null);
+ quiet(claude.use('room')).then(r=>{room=r;if(!r)return;here();r.onPeers(c=>{others=c.peers.filter(p=>!p.isMe&&p.kind==='viewer'&&p.presence.porch);netChanged()},()=>{others=[];netChanged()})});
+ const [d,u]=await Promise.all([quiet(claude.use('db')),quiet(claude.use('user'))]);uid=u?await quiet(u.id()):null;
+ if(!d||!uid){state='Live chat is not available in this view. Sign in to Claude to join.';return netChanged()}
+ db=d;state='Connecting to the live parlors...';netChanged();
+ const slow=setTimeout(()=>{state='The live parlors are not answering yet.';netChanged()},10000);
+ db.collection('members').onSnapshot(s=>{members=new Map(s.docs.map(x=>[x.id,x.data()]));if(!s.metadata.fromCache)memReady=true;acctChanged()},()=>{memReady=false});
+ db.collection('chat').onSnapshot(s=>{chat=new Map(s.docs.map(x=>[x.id,x.data()]));if(!s.metadata.fromCache){ready=true;clearTimeout(slow);state='Live: anyone who can open this page can read this.'}netChanged()},()=>{clearTimeout(slow);ready=false;state='The line dropped. Reload to reconnect.';netChanged()})}
+const here=()=>room?.presence({porch:on?me:null}).catch(()=>{});
+function liveLines(r){const out=[];for(const [id,d] of chat)if(Array.isArray(d?.lines))for(const l of d.lines)if(l&&l.r===r&&typeof l.x==='string')out.push({k:id+l.t,t:+l.t||0,who:nameOf(id),x:l.x.slice(0,200)});return out.sort((a,b)=>a.t-b.t).slice(-60)}
+function post(r,x){const l={r,t:Date.now(),x},id=uid;sending=sending.then(()=>{const old=chat.get(uid)?.lines,d={lines:[...(Array.isArray(old)?old:[]).filter(o=>o.t!==l.t),l].slice(-30)};chat.set(id,d);return db.doc('chat/'+id).set(d)}).catch(()=>toast('That did not reach the parlor. You may only have permission to read here.'));return sending}
+
+/* ---------- places ---------- */
+const spot=(k,label,tx,ty,shape,art)=>`<g class="spot" role="button" tabindex="0" data-open="${k}" aria-label="${label}">${art}<path class="glow" d="${shape}"/><text class="tag" x="${tx}" y="${ty}" text-anchor="middle">${label}</text></g>`;
+const OPEN={
+porch(){const n=mail.filter(m=>!m.read&&!m.sent).length;
+ win('porch','The front porch',`<svg class="scene" viewBox="0 0 640 380"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#34163d"/><stop offset="1" stop-color="#e2804f"/></linearGradient><radialGradient id="lamp"><stop stop-color="#ffe39a" stop-opacity=".8"/><stop offset="1" stop-color="#ffc145" stop-opacity="0"/></radialGradient></defs>
+ <path fill="url(#sky)" d="M0 0h640v380H0z"/><circle cx="62" cy="62" r="21" fill="#ffe9c4"/><path d="M0 250q90-60 200-20v150H0z" fill="#6b2f52"/><path d="M0 306q320-34 640 0v74H0z" fill="#2f3b27"/>
+ <path d="M170 60h470v252H170z" fill="#8a5a63"/><path d="M170 90h470M170 120h470M170 150h470M170 180h470M170 210h470M170 240h470M170 270h470" stroke="#744a55" stroke-width="3"/>
+ <path d="M140 66 200 14h440v52z" fill="#3a1a40"/><path d="M140 66h500v11H140z" fill="#e9d9c4"/><path d="M150 312h490v22H150z" fill="#a8735a"/><path d="M150 334h490v12H150z" fill="#6d4438"/><path d="M262 334h146v18H262zM248 352h174v20H248z" fill="#b98468"/>
+ <path d="M178 77h15v235h-15z" fill="#e9d9c4"/><path d="M188 77h5v235h-5z" fill="#bfa995"/>
+ <circle cx="392" cy="128" r="105" fill="url(#lamp)"/><path d="M392 92v14" stroke="#1f1420" stroke-width="4"/><path d="M378 116q14-18 28 0z" fill="#c8452d"/><path d="M381 116h22l-4 24h-14z" fill="${lampOf(mine())}"/>
+ ${spot('rooms','Rooms',312,104,'M268 112h88v200h-88z','<path d="M264 108h96v204h-96z" fill="#e9d9c4"/><path d="M272 116h80v196h-80z" fill="#a33a28"/><path d="M284 130h56v62h-56z" fill="#ffc145"/><path d="M312 130v62M284 161h56" stroke="#a33a28" stroke-width="4"/><path d="M284 208h56v88h-56z" fill="#8a2d1f"/><circle cx="342" cy="216" r="5" fill="#ffc145"/>')}
+ ${spot('parlors','Parlors',523,104,'M454 112h138v98H454z','<path d="M448 108h150v106H448z" fill="#e9d9c4"/><path d="M456 116h134v90H456z" fill="#ffc145"/><path d="M478 206v-24q0-9 9-9a11 11 0 1 1 10 0q12 1 12 33zM534 206q0-34 12-34a11 11 0 1 1 12 0q12 2 12 34z" fill="#6b2f52"/><path d="M523 116v90" stroke="#e9d9c4" stroke-width="5"/><path d="M456 116h20q2 50-20 76zM590 116h-20q-2 50 20 76z" fill="#c8452d"/>')}
+ ${spot('neighbors','Neighbors',523,336,'M442 224h164v90H442z','<path d="M446 262h156v10H446zM446 242h156v9H446z" fill="#4a2a20"/><circle cx="486" cy="236" r="13" fill="#e8b48a"/><path d="M473 236q-2-18 13-18t13 18q-12-9-26 0z" fill="#4a1f4f"/><path d="M466 286q0-38 20-38t20 38z" fill="#2d5f7c"/><circle cx="556" cy="238" r="13" fill="#9c6242"/><path d="M542 232q14-17 28 0z" fill="#ffc145"/><path d="M536 286q0-37 20-37t20 37z" fill="#c8452d"/><path d="M440 284h168v10H440zM452 294h9v20h-9zM588 294h9v20h-9z" fill="#4a2a20"/>')}
+ ${spot('letters',n?`Letters, ${n} new`:'Letters',84,214,'M42 222h88v56H42z','<path d="M80 276h13v88H80z" fill="#5c3a2c"/><path d="M44 276v-28q0-24 24-24h38q24 0 24 24v28z" fill="#2d5f7c"/><path d="M44 276v-28q0-24 22-24t22 24v28z" fill="#1f475f"/><path d="M118 '+(n?'252v-38h20v14h-14v24z':'246h34v6h-34z')+'" fill="#ffc145"/>'+(n?'<path d="M52 250h28v18H52z" fill="#fffdf7"/>':''))}
+ ${spot('news','Gazette',335,332,'M292 338h86v22h-86z','<path d="m294 344 78-7 6 17-78 8z" fill="#fffdf7"/><path d="m304 348 56-5M307 354l34-3" stroke="#7d7370" stroke-width="2.5"/><path d="m328 340 8 18" stroke="#c8452d" stroke-width="4"/>')}
+ </svg><h2 style="margin:12px 0 4px;font-size:25px">Evening, ${esc(me)}.</h2><p>${n?`There ${n>1?`are ${n} letters`:'is a letter'} in the box.`:'The mailbox is empty for now.'} Touch anything on the porch to go there.</p>`,680,545)},
+letters(){const w=win('letters','Letters',`<div class="fill"><div class="row"><button data-f="in" aria-pressed="true">Received</button><button data-f="out" aria-pressed="false">Sent</button><button data-open="write" class="go">Write</button></div><div class="inset" style="padding:0"><ul class="list"></ul></div></div>`,520,400);if(!w)return;let f='in';
+ w.draw=()=>{const l=mail.filter(m=>!!m.sent===(f==='out'));$('.list',w).innerHTML=l.map(m=>`<li><button data-id="${m.id}" class="${m.read||m.sent?'':'new'}"><span>${esc(m.from)}</span><span>${esc(m.sub)}</span></button></li>`).join('')||'<li style="padding:14px">Nothing here yet.</li>'};w.draw();
+ w.addEventListener('click',e=>{const b=e.target.closest('[data-f]'),i=e.target.closest('[data-id]');if(b){f=b.dataset.f;w.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===b));w.draw()}if(i)read(+i.dataset.id)})},
+write(to='',sub=''){const dr=to?{}:load('draft',{}),w=win('write','Write a letter',`<form class="fill"><div class="row"><label for="wto" style="margin:0;width:64px">To</label><input id="wto" list="who" required maxlength="40" autocomplete="off"></div><datalist id="who">${Object.keys(FOLKS).map(f=>`<option>${f}`).join('')}</datalist><div class="row"><label for="wsub" style="margin:0;width:64px">About</label><input id="wsub" maxlength="80"></div><textarea id="wtext" aria-label="Letter" required style="flex:1;min-height:120px"></textarea><div><button class="go">Drop in the mailbox</button></div></form>`,500,430);if(!w)return toast('You already have a letter open.');
+ const a=$('#wto',w),b=$('#wsub',w),c=$('#wtext',w);a.value=to||dr.to||'';b.value=sub||dr.sub||'';c.value=dr.text||'';
+ w.oninput=()=>save('draft',{to:a.value,sub:b.value,text:c.value});
+ $('form',w).onsubmit=e=>{e.preventDefault();const t=a.value.trim(),s=b.value.trim()||'(no subject)',x=c.value;add({from:'To '+t,sub:s,text:x,sent:1});save('draft',{});shut('write');
+  const who=Object.keys(FOLKS).find(k=>k.toLowerCase()===t.toLowerCase());toast(who?'Letter sent.':`Saved in Sent. Nobody called ${t} lives here.`);
+  if(who)later(()=>{add({from:who,sub:'RE: '+s,text:reply(who,x)+'\n\n'+who});chime();toast(`The mailbox squeaked: a letter from ${who}.`)},6000+Math.random()*5000)}},
+neighbors(){const w=win('neighbors','Neighbors',`<div class="fill"><h3>Here right now</h3><div class="inset" id="livef" style="flex:0 1 auto;min-height:48px"></div><h3>Members</h3><div class="inset" style="padding:0"><ul class="list" id="mems"></ul></div><h3>Regulars (scripted)</h3><div class="inset" style="padding:0"><ul class="list">${Object.entries(FOLKS).map(([k,f])=>`<li><button data-im="${k}"><span style="width:50%"><b>${k}</b></span><span>${f.up}</span></button></li>`).join('')}</ul></div></div>`,420,560);if(!w)return;
+ w.draw=()=>{const l=[me+' (you)',...others.map(p=>members.has(p.by)?nameOf(p.by):String(p.presence.porch).slice(0,16)+' (guest)')];$('#livef',w).textContent=l.join(', ');const ms=db?[...members]:local?[['me',local]]:[];$('#mems',w).innerHTML=ms.map(([id,m])=>`<li><button data-mem="${esc(id)}"><span style="width:50%"><b>${esc(db?nameOf(id):m.name)}</b></span><span>${esc(txt(m.town,30))}</span></button></li>`).join('')||'<li style="padding:12px">Nobody has signed up yet. Sign off to be the first.</li>'};w.draw();
+ w.onclick=e=>{const b=e.target.closest('[data-im]');if(b)im(b.dataset.im);const q=e.target.closest('[data-mem]');if(q)profile(q.dataset.mem)}},
+parlors(){const w=win('parlors','Parlors',`<div class="fill"><select id="room" aria-label="Parlor">${Object.keys(PARLOR).map(r=>`<option>${r}</option>`).join('')}</select><div class="small" id="pstate" role="status"></div><div class="inset" role="log"></div><form class="row"><input id="ptext" aria-label="Say something" maxlength="200" autocomplete="off" placeholder="Say something"><button class="go">Say</button></form><label class="row" style="margin:0"><input id="regs" type="checkbox" style="width:24px;min-height:24px;flex:none"> Let the scripted regulars talk</label></div>`,540,500);if(!w)return;
+ const log=$('.inset',w),sel=$('select',w),regs=$('#regs',w),names=Object.keys(FOLKS),reg=n=>n+' (regular)';let t,i=0,seen=new Set();regs.checked=load('regs',true);
+ const amb=()=>{const l=PARLOR[sel.value];if(regs.checked)line(log,reg(pick(names)),l[i++%l.length]);t=setTimeout(amb,9000+Math.random()*9000)};
+ w.draw=()=>{$('#pstate',w).textContent=state;for(const l of liveLines(sel.value))if(!seen.has(l.k)){seen.add(l.k);line(log,l.who,l.x)}};
+ const enter=()=>{clearTimeout(t);log.textContent='';seen=new Set();i=0;line(log,'Porchlight',`you walked into ${sel.value}`);w.draw();t=setTimeout(amb,2500)};
+ sel.onchange=enter;regs.onchange=()=>save('regs',regs.checked);enter();w.bye=()=>{clearTimeout(t);w.gone=1};
+ $('form',w).onsubmit=e=>{e.preventDefault();const x=$('#ptext',w),v=x.value.trim(),r=sel.value;if(!v)return;if(db&&!ready)return toast('Still connecting. Try again in a moment.');if(db&&!mine())return toast('Sign up first: sign off, then choose Sign up.');x.value='';
+  if(ready){post(r,v);later(()=>{if(!w.gone)w.draw()},0)}else line(log,me,v);
+  const who=pick(names);if(regs.checked&&!others.length)later(()=>{if(!w.gone&&sel.value===r)line(log,reg(who),reply(who,v))},1300+Math.random()*1500)}},
+rooms(){win('rooms','Rooms',`<div class="rooms">${ROOMS.map(([k,t,d,c])=>`<button data-open="${k}" style="background:${c}">${t}<small>${d}</small></button>`).join('')}</div>`,540,370)},
+homestead(){const h=load('home',{t:`${me}'s homestead`,b:'Welcome to my corner of the porch. I like moths, maps and staying up too late.',c:'#2d5f7c'}),w=win('homestead','Homestead builder',`<div class="inset page"></div><div style="padding-top:12px"><label>Headline <input id="ht" maxlength="50"></label><label>About you <textarea id="hb" rows="3" maxlength="400"></textarea></label><label>Wallpaper <select id="hc"><option value="#2d5f7c">Pond</option><option value="#7d2858">Beet</option><option value="#3f6434">Fern</option><option value="#9a3a20">Brick</option></select></label></div>`,500,500);if(!w)return;
+ const a=$('#ht',w),b=$('#hb',w),c=$('#hc',w),p=$('.page',w);a.value=h.t;b.value=h.b;c.value=h.c;
+ const draw=()=>{p.style.cssText=`color:#fff;background:repeating-linear-gradient(45deg,#fff1 0 12px,#0000 12px 24px),${c.value}`;p.innerHTML=`<h2>${esc(a.value)}</h2><p>${esc(b.value).replace(/\n/g,'<br>')}</p><p class="small">Under construction since tonight. Sign the guestbook on your way out.</p>`};draw();
+ w.oninput=()=>{draw();save('home',{t:a.value,b:b.value,c:c.value})}},
+fusebox(){const w=win('fusebox','Fuse Box',`<p>Flipping a fuse also flips the ones beside, above and below it. Put out every light.</p><div class="grid">${Array.from({length:25},(_,i)=>`<button data-i="${i}"></button>`).join('')}</div><div class="row"><button class="go" data-new>New board</button><span role="status"></span></div>`,400,545);if(!w)return;
+ const b=[...w.querySelectorAll('[data-i]')],s=$('[role=status]',w);let g,n;
+ const flip=i=>{for(const [x,y] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const c=i%5+x,r=(i/5|0)+y;if(c>=0&&c<5&&r>=0&&r<5)g[r*5+c]^=1}};
+ const draw=()=>{b.forEach((e,i)=>{e.className=g[i]?'lit':'';e.setAttribute('aria-label',`Row ${(i/5|0)+1}, column ${i%5+1}, ${g[i]?'lit':'dark'}`)});s.textContent=g.some(x=>x)?`${n} flips`:`All dark in ${n} flips. Nicely done.`};
+ const fresh=()=>{g=Array(25).fill(0);n=0;do{for(let k=0;k<7;k++)flip(Math.random()*25|0)}while(!g.some(x=>x));draw()};fresh();
+ w.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if('new' in t.dataset)fresh();else if(t.dataset.i&&g.some(x=>x)){flip(+t.dataset.i);n++;tone([g[t.dataset.i]?520:300],0,.06);draw();if(!g.some(x=>x))chime()}})},
+off(){signoff()}};
+for(const k in PAGES)OPEN[k]=()=>win(k,PAGES[k][0],`<article>${PAGES[k][1]}</article>`,500,420);
+function add(m){mail.unshift({id:Math.max(0,...mail.map(x=>x.id))+1,...m});mailed()}
+function mailed(){save('mail',mail);wins.get('letters')?.draw();const p=wins.get('porch');if(p){const t=document.createElement('div'),zz=p.style.cssText,act=[...wins].find(([,w])=>w.classList.contains('on'))?.[0];shut('porch');OPEN.porch();const q=wins.get('porch');q.style.cssText=zz;if(act&&act!=='porch'){for(const [k,w] of wins)w.classList.toggle('on',k===act);tasks()}}}
+function read(id){const m=mail.find(x=>x.id===id);if(!m)return;if(!m.read){m.read=1;mailed()}
+ const k='m'+id,w=win(k,m.sub,`<div class="fill"><div><b>${esc(m.from)}</b></div><div class="inset" style="white-space:pre-wrap">${esc(m.text)}</div><div class="row">${m.sent?'':'<button data-re class="go">Write back</button>'}<button data-del>Throw away</button></div></div>`,460,350);if(!w)return;
+ w.addEventListener('click',e=>{if(e.target.closest('[data-re]'))OPEN.write(m.from,m.sub.startsWith('RE: ')?m.sub:'RE: '+m.sub);if(e.target.closest('[data-del]')){mail=mail.filter(x=>x!==m);shut(k);mailed()}})}
+function profile(id){const m=id==='me'?local:members.get(id);if(!m)return;win('p'+id,(id==='me'?m.name:nameOf(id))+"'s porch",`<article><svg viewBox="0 0 56 64" width="56" aria-hidden="true"><path d="M10 24Q28 0 46 24z" fill="#c8452d"/><path d="M14 24h28l-5 28H19z" fill="${lampOf(m)}" stroke="#4a1f4f" stroke-width="2"/><path d="M15 52h26v7H15z" fill="#c8452d"/></svg><h2>${esc(id==='me'?m.name:nameOf(id))}</h2><p>${esc(txt(m.town,30)||'Somewhere out there')}</p><p>${esc(txt(m.about,160)||'Nothing on the nameplate yet.')}</p><p class="small">Member since ${new Date(+m.joined||Date.now()).toLocaleDateString()}</p></article>`,360,340)}
+function im(who){const w=win('im'+who,who,`<div class="fill"><div class="inset" role="log"></div><form class="row"><input aria-label="Message ${who}" maxlength="200" autocomplete="off"><button class="go">Send</button></form></div>`,400,320);if(!w)return;const l=$('.inset',w),x=$('input',w);w.bye=()=>w.gone=1;
+ const talk=(t,ms)=>later(()=>{if(!w.gone){line(l,who,t);knock()}},ms);talk(FOLKS[who].hi,900);x.focus();
+ $('form',w).onsubmit=e=>{e.preventDefault();const v=x.value.trim();if(!v)return;line(l,me,v);x.value='';talk(reply(who,v),1200+Math.random()*1800)}}
+
+/* ---------- going on and off line ---------- */
+const named=()=>{me=$('#name').value.trim()||'NightMoth98';save('name',me)};
+function signon(){run++;on=true;started=Date.now();$('#gate').hidden=true;$('#app').hidden=false;OPEN.porch();chime();here()}
+function signoff(){on=false;here();run++;timers.forEach(clearTimeout);timers=[];[...wins.keys()].forEach(shut);$('#toast').hidden=true;$('#app').hidden=true;$('#gate').hidden=false;idle()}
+function idle(){hush();$('#signup').hidden=true;$('#dial').hidden=true;$('#signon').hidden=false}
+function dial(){named();audio();modem();$('#signon').hidden=true;$('#dial').hidden=false;const r=++run,m=$('#moth'),lit=v=>{$('#halo').setAttribute('opacity',v?.45:.08);$('#bulb').setAttribute('fill',v?'#ffe39a':'#6d5a50')};lit(0);m.style.transform='none';
+ [[0,`Dialing ${$('#num').value}...`,0],[1900,'Ringing. Somebody is coming to the phone.',150],[3700,'The modems are introducing themselves.',300],[5400,`The light is on. Come on up, ${me}.`,400]].forEach(([t,s,x],i)=>setTimeout(()=>{if(r!==run)return;$('#say').textContent=s;m.style.transform=`translate(${x}px,${i===3?40:0}px)`;if(i===3)lit(1)},t));
+ setTimeout(()=>{if(r===run)signon()},7200)}
+$('#signon').onsubmit=e=>{e.preventDefault();dial()};
+$('#skip').onclick=()=>{named();audio();signon()};
+$('#cancel').onclick=()=>{run++;idle()};
+$('#name').value=load('name','NightMoth98');
+/* ---------- accounts ---------- */
+const serr=t=>$('#serr').textContent=t;let sure=0;
+$('#join').onclick=()=>{const m=mine();serr('');sure=0;$('#sdel').textContent='Close my account';$('#suh').textContent=m?'My account':'Sign up';$('#sgo').textContent=m?'Save changes':'Create my account';$('#sdel').hidden=!m;$('#sname').value=m?.name||'';$('#stown').value=m?.town||'';$('#sabout').value=m?.about||'';$('#slamp').value=lampOf(m);
+ $('#swhere').textContent=hosted()?'No password needed: your account goes with your Claude sign-in. Everyone who can open this page can see what you put here.':'No password needed: this account is kept only on this computer.';$('#signon').hidden=true;$('#signup').hidden=false;$('#sname').focus()};
+$('#sback').onclick=idle;
+const cant='That did not save. You may only have permission to look around here.';
+$('#signup').onsubmit=async e=>{e.preventDefault();const name=$('#sname').value.trim().replace(/\s+/g,' '),low=name.toLowerCase();
+ if(!/^[a-z0-9_ ]{3,16}$/i.test(name))return serr('Use 3 to 16 letters, numbers, spaces or _.');
+ if(hosted()&&!memReady)return serr(state.startsWith('Live chat is not')?'Sign in to Claude to make an account here.':'Still connecting. Try again in a moment.');
+ if(low==='porchlight'||low==='someone'||Object.keys(FOLKS).some(f=>f.toLowerCase()===low)||[...members].some(([k,m])=>k!==uid&&txt(m.name,16).toLowerCase()===low))return serr('That porch name is taken. Try another.');
+ const old=mine(),d={name,town:$('#stown').value.trim(),about:$('#sabout').value.trim(),lamp:$('#slamp').value,joined:old?.joined||Date.now()};
+ $('#sgo').disabled=true;try{if(db){await db.doc('members/'+uid).set(d);members.set(uid,d)}else{local=d;save('acct',d)}save('name',name);acctChanged();idle();$('#who0').textContent=old?'Saved.':`You are all set, ${name}. Dial in!`}catch{serr(cant)}$('#sgo').disabled=false};
+$('#sdel').onclick=async()=>{if(!sure++){$('#sdel').textContent='Really close it? Click again';return}try{if(db){await sending;await db.doc('chat/'+uid).delete();await db.doc('members/'+uid).delete();chat.delete(uid);members.delete(uid)}else{local=null;save('acct',null)}$('#name').value='NightMoth98';save('name','NightMoth98');acctChanged();idle()}catch{serr(cant)}};
+acctChanged();
+
+document.addEventListener('click',e=>{const o=e.target.closest('[data-open]'),t=e.target.closest('[data-task]');if(o)OPEN[o.dataset.open]();if(t)front(t.dataset.task)});
+document.addEventListener('keydown',e=>{const s=e.target.closest?.('.spot');if(s&&(e.key==='Enter'||e.key===' ')){e.preventDefault();OPEN[s.dataset.open]()}});
+$('#word').onsubmit=e=>{e.preventDefault();const i=$('#kw'),k=i.value.trim().toLowerCase().replace(/\s+/g,''),al={mail:'letters',chat:'parlors',buddies:'neighbors',game:'fusebox',games:'fusebox',home:'porch',homepage:'homestead',gazette:'news',signoff:'off'},g=al[k]||k;if(!k)return;if(Object.hasOwn(OPEN,g)){i.value='';OPEN[g]()}else toast(`No room called "${i.value.trim()}". Try "help".`)};
+setInterval(tick,15000);
+connect();
+
+/* keep someone online when a new version loads; drafts are in storage */
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({on,me}));
+const boot=d=>{if(d?.on){me=d.me;$('#name').value=me;signon()}};hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script></body></html>

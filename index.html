@@ -67,6 +67,7 @@ p{margin:0 0 10px}
 article{background:var(--paper);padding:16px}article h2{font-size:27px;margin-bottom:10px}article h3{font-size:19px;margin:16px 0 5px}
 .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;max-width:330px;margin:10px auto}
 .grid button{aspect-ratio:1;padding:0;background:#3a2740}.grid button.lit{background:var(--gold)}
+.who{min-height:26px;padding:0 2px;border:0;background:none;color:#4a1f4f;font-weight:bold;text-decoration:underline}
 #app .page{padding:18px;min-height:210px;text-align:center}.page h2{font-size:30px;margin-bottom:8px}
 @media(max-width:640px){.win{left:0!important;top:0!important;width:100%!important;height:100%!important}#word .logo{display:none}}
 @media(prefers-reduced-motion:reduce){#moth{transition:none}}
@@ -79,6 +80,7 @@ article{background:var(--paper);padding:16px}article h2{font-size:27px;margin-bo
   <label>Porch name <input id="name" maxlength="16" autocomplete="off" value="NightMoth98"></label>
   <label>Dial from <select id="num"><option>Maple Hollow, 555-0142</option><option>Dunmore Flats, 555-0177</option><option>Gull Point, 555-0109</option></select></label>
   <label class="row"><input id="snd" type="checkbox" checked style="width:24px;min-height:24px;flex:none"> Modem and chime sounds</label>
+  <label class="row"><input id="keep" type="checkbox" checked style="width:24px;min-height:24px;flex:none"> Keep me signed in on this computer</label>
   <div class="row"><button class="go">Dial in</button><button type="button" id="skip">Skip the dialing</button></div>
   <div style="margin-top:12px"><span id="who0">New here?</span> <button type="button" id="join">Sign up</button></div>
   <p class="small" style="margin:14px 0 0">An imaginary town with real visitors. Your porch name, profile and what you say in the parlors can be seen by anyone who can open this page. The regulars are scripted.</p>
@@ -133,7 +135,7 @@ const PAGES={
  recipes:['Kitchen Table',`<h2>Skillet cornbread for a slow connection</h2>${P('Heat the oven to 425°F with a 10-inch iron skillet inside.|Mix 1½ cups cornmeal, ½ cup flour, 2 teaspoons baking powder, ½ teaspoon baking soda and 1 teaspoon salt. Stir in 2 eggs, 1½ cups buttermilk and 3 tablespoons melted butter.|Melt another tablespoon of butter in the hot skillet, pour in the batter and bake 20 to 25 minutes, until the edges pull away. That is about one photograph at 28.8k.')}`],
  tech:['The Workbench',`<h2>Five ways to get a better line</h2>${P('Turn off call waiting before you dial. One ring can end a forty-minute download.|Use the shortest phone cord that reaches. Long coiled ones pick up noise.|Keep the modem off the top of the monitor.|Dial late. Most lines are quiet after eleven.|Put a note on the kitchen phone. This one works best.')}`],
  movies:['Screen Door Cinema',`<h2>Now showing at the Gull Point Drive-In</h2><h3>The Last Lighthouse Keeper's Accountant</h3>${P('Three foghorns out of four. Tense, damp, and surprisingly good on tax law.')}<h3>Night of the Enormous Cat</h3>${P('Two foghorns. The cat is only slightly large.')}`],
- help:['Help Desk',`<h2>Porch words that work</h2>${P('porch, letters, neighbors, parlors, rooms, homestead, fusebox, news, weather, recipes, tech, movies, help|Parlors are shared with real visitors. Anyone marked (regular) is scripted, and so are the people who answer letters.|Drag a window by its title bar. Use the strip along the bottom to bring one forward.|Letters, your porch name and your homestead are remembered in this browser only. Parlor talk and member profiles are kept online for everyone.')}`]};
+ help:['Help Desk',`<h2>Porch words that work</h2>${P('porch, letters, neighbors, parlors, rooms, homestead, fusebox, news, weather, recipes, tech, movies, help|Parlors are shared with real visitors. Anyone marked (regular) is scripted, and so are the people who answer letters.|To block or report someone, click their name in a parlor or in Neighbors.|Drag a window by its title bar. Use the strip along the bottom to bring one forward.|Letters, your porch name and your homestead are remembered in this browser only. Parlor talk and member profiles are kept online for everyone.')}`]};
 const ROOMS=[['news','The Gazette','Local news and corrections','#8d2f2a'],['weather','Almanac','Skies for the week','#2d5f7c'],['recipes','Kitchen Table','Something for the skillet','#9a5512'],['tech','Workbench','Modems, cords and cures','#45505f'],['movies','Screen Door Cinema','Two honest reviews','#5a2a72'],['parlors','Parlors','Live conversation','#7d2858'],['fusebox','Fuse Box','Put out every light','#33293a'],['homestead','Homesteads','Build your own page','#3f6434'],['help','Help Desk','All the porch words','#6b4a35']];
 const FOLKS={
  RhubarbQueen:{up:'Judging pies',hi:'evening! just took something out of the oven',say:['rhubarb, always rhubarb','ha! you sound like my brother','hang on, oven timer','bring a fork and we can settle it'],on:{'pie|cake|cook|recipe|bread|food':'now you are talking. porch word: recipes. trust me on the cornbread'}},
@@ -168,7 +170,7 @@ function win(id,title,html,wd=460,ht=400){
  return w}
 let tt;function toast(s){const t=$('#toast');t.textContent=s;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,4500)}
 function later(f,ms){const r=run;timers.push(setTimeout(()=>{if(on&&r===run)f()},ms))}
-function line(log,who,txt){const p=document.createElement('p'),b=document.createElement('b');b.textContent=who+': ';b.style.color=who===me?'#a3321d':'#4a1f4f';p.append(b,txt);p.style.margin='0 0 5px';log.append(p);while(log.children.length>200)log.firstChild.remove();log.scrollTop=log.scrollHeight}
+function line(log,who,txt,l){const p=document.createElement('p'),b=document.createElement(l?'button':'b');if(l){b.type='button';b.className='who';b.title='Profile, block or report';b.onclick=()=>profile(l.id,l)}b.textContent=who+': ';b.style.color=who===me?'#a3321d':'#4a1f4f';p.append(b,txt);p.style.margin='0 0 5px';log.append(p);while(log.children.length>200)log.firstChild.remove();log.scrollTop=log.scrollHeight}
 function reply(who,txt){const f=FOLKS[who];for(const k in f.on)if(new RegExp(k,'i').test(txt))return f.on[k];if(/\b(hi|hey|hello)\b/i.test(txt))return f.hi;if(/\b(bye|night)\b/i.test(txt))return 'night! leave the light on';return pick(f.say)}
 
 /* ---------- real people: shared parlors and who is here ----------
@@ -176,12 +178,19 @@ function reply(who,txt){const f=FOLKS[who];for(const k in f.on)if(new RegExp(k,'
    On claude.ai this uses the page's own storage and the viewer's Claude sign-in. Everywhere else (the .exe, a plain browser)
    it uses Supabase: see supabase/schema.sql. The key below is the public one; the database rules decide who may do what */
 const SB={url:'https://zuulujeznrjxshlwacwq.supabase.co',key:'sb_publishable_3FarTafSXThDg_UMXy1FJQ_yoIoowKE',lib:'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js',sri:'sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p'};
-let sb=null,pending=true;
+let sb=null,pending=true,tried=false; // tried: go straight to the porch once per launch
+/* blocking is private to this browser; reports go to the owner only */
+const blocked=new Set(load('blocked',[])),REASONS=['Mean or threatening','Spam','Sexual or gross','Sharing private info','Something else'];
+function setBlock(id,yes){yes?blocked.add(id):blocked.delete(id);save('blocked',[...blocked]);wins.get('parlors')?.redo();netChanged()}
+async function report(id,l,reason){
+ if(sb){const q=await sb.from('reports').insert({member:id,message_id:l?+l.k.slice(1):null,reason});if(q.error)throw q.error;return}
+ const d=db.doc('reports/'+uid),old=(await d.get()).data()?.list;await d.set({list:[...(Array.isArray(old)?old:[]),{member:id,name:nameOf(id),text:l?l.r+': '+l.x:'Profile: '+txt(members.get(id)?.about,160),reason,t:Date.now()}].slice(-50)})}
 let db,room,uid,members=new Map(),memReady=false,local=load('acct',null),others=[],chat=new Map(),ready=false,sending=Promise.resolve(),state='Looking for the line...';
 const hosted=()=>!!window.claude?.use, mine=()=>db?members.get(uid):hosted()?null:local; // local: an account made with no connection
 const txt=(v,n)=>typeof v==='string'?v.slice(0,n):'', lampOf=m=>/^#[0-9a-f]{6}$/i.test(m?.lamp)?m.lamp:'#ffe39a';
 function nameOf(id){const m=members.get(id),n=txt(m?.name,16);if(!n)return 'Someone';for(const [k,o] of members)if(k!==id&&txt(o.name,16).toLowerCase()===n.toLowerCase()&&(+o.joined<+m.joined||(+o.joined===+m.joined&&k<id)))return n+' (2)';return n}
-function acctChanged(){const m=mine(),n=$('#name');if(m){n.value=m.name;n.readOnly=true;if(me!==m.name){me=m.name;if(on){here();tick()}}}else n.readOnly=false;$('#who0').textContent=m?`Welcome back, ${m.name}.`:'New here?';$('#join').textContent=m?'My account':'Sign up';netChanged()}
+function acctChanged(){const m=mine(),n=$('#name');if(m){n.value=m.name;n.readOnly=true;if(me!==m.name){me=m.name;if(on){here();tick()}}}else n.readOnly=false;$('#who0').textContent=m?`Welcome back, ${m.name}.`:'New here?';$('#join').textContent=m?'My account':'Sign up';netChanged();
+ if(m&&!tried&&!pending&&$('#keep').checked&&!on&&!$('#signon').hidden){tried=true;signon()}}
 function netChanged(){wins.get('neighbors')?.draw();wins.get('parlors')?.draw()}
 async function connect(){
  if(!hosted())return connectSb();
@@ -203,7 +212,11 @@ async function connectSb(){
   const pull=async()=>{const rs=Object.keys(PARLOR),[ms,...ls]=await Promise.all([sb.from('members').select('*').order('joined',{ascending:false}).limit(500),...rs.map(r=>sb.from('messages').select('*').eq('room',r).order('id',{ascending:false}).limit(60))]);
    const a=ok(ms),b=ls.map(ok);members=new Map();a.forEach(addMember);if(uid&&!members.has(uid))ok(await sb.from('members').select('*').eq('id',uid)).forEach(addMember);b.forEach(l=>l.reverse().forEach(addLine))};
   await pull();
-  db={doc:p=>({set:async d=>{if(!p.startsWith('members/'))return;if(!uid)uid=ok(await sb.auth.signInAnonymously()).user.id;const {name,town,about,lamp}=d,v={name,town,about,lamp};ok(members.has(uid)?await sb.from('members').update(v).eq('id',uid).select().single():await sb.from('members').insert(v).select().single())},
+  db={doc:p=>({set:async d=>{if(!p.startsWith('members/'))return;const {name,town,about,lamp}=d,v={name,town,about,lamp},fresh=async()=>{uid=ok(await sb.auth.signInAnonymously()).user.id},add=()=>sb.from('members').insert(v).select().single();
+    if(members.has(uid))return void ok(await sb.from('members').update(v).eq('id',uid).select().single());
+    if(!uid)await fresh();let q=await add();
+    if(q.error?.code==='23503'){await sb.auth.signOut({scope:'local'});await fresh();q=await add()} // the saved login no longer exists
+    ok(q)},
    delete:async()=>{if(p.startsWith('members/'))ok(await sb.from('members').delete().eq('id',uid))}})};
   ready=memReady=true;pending=false;state='Live: anyone using Porchlight can read this.';acctChanged();
   const ch=sb.channel('porch',{config:{presence:{key:crypto.randomUUID()}}}),self=()=>ch.presenceState();let first=true,up=false;
@@ -214,7 +227,7 @@ async function connectSb(){
    .subscribe(async s=>{up=s==='SUBSCRIBED';if(up){here();if(!first)await pull().catch(()=>{});first=false;state='Live: anyone using Porchlight can read this.'}else if(s!=='CLOSED')state='Live updates dropped. Trying again...';netChanged()});
  }catch{off()}}
 const here=()=>room?.presence({porch:on?me:null}).catch(()=>{});
-function liveLines(r){const out=[];for(const [id,d] of chat)if(Array.isArray(d?.lines))for(const l of d.lines)if(l&&l.r===r&&typeof l.x==='string')out.push({k:l.k||id+l.t,t:+l.t||0,who:nameOf(id),x:l.x.slice(0,200)});return out.sort((a,b)=>a.t-b.t).slice(-60)}
+function liveLines(r){const out=[];for(const [id,d] of chat)if(!blocked.has(id)&&Array.isArray(d?.lines))for(const l of d.lines)if(l&&l.r===r&&typeof l.x==='string')out.push({id,r:l.r,k:l.k||id+l.t,t:+l.t||0,who:nameOf(id),x:l.x.slice(0,200)});return out.sort((a,b)=>a.t-b.t).slice(-60)}
 function post(r,x){if(sb)return sb.from('messages').insert({room:r,body:x}).select().single().then(q=>{addLine(ok(q));netChanged()}).catch(e=>toast(e?.code==='P0001'?'Slow down a little, then try again.':'That did not reach the parlor. Try again.'));const l={r,t:Date.now(),x},id=uid;sending=sending.then(()=>{const old=chat.get(uid)?.lines,d={lines:[...(Array.isArray(old)?old:[]).filter(o=>o.t!==l.t),l].slice(-30)};chat.set(id,d);return db.doc('chat/'+id).set(d)}).catch(()=>toast('That did not reach the parlor. You may only have permission to read here.'));return sending}
 
 /* ---------- places ---------- */
@@ -243,12 +256,13 @@ write(to='',sub=''){const dr=to?{}:load('draft',{}),w=win('write','Write a lette
   const who=Object.keys(FOLKS).find(k=>k.toLowerCase()===t.toLowerCase());toast(who?'Letter sent.':`Saved in Sent. Nobody called ${t} lives here.`);
   if(who)later(()=>{add({from:who,sub:'RE: '+s,text:reply(who,x)+'\n\n'+who});chime();toast(`The mailbox squeaked: a letter from ${who}.`)},6000+Math.random()*5000)}},
 neighbors(){const w=win('neighbors','Neighbors',`<div class="fill"><h3>Here right now</h3><div class="inset" id="livef" style="flex:0 1 auto;min-height:48px"></div><h3>Members</h3><div class="inset" style="padding:0"><ul class="list" id="mems"></ul></div><h3>Regulars (scripted)</h3><div class="inset" style="padding:0"><ul class="list">${Object.entries(FOLKS).map(([k,f])=>`<li><button data-im="${k}"><span style="width:50%"><b>${k}</b></span><span>${f.up}</span></button></li>`).join('')}</ul></div></div>`,420,560);if(!w)return;
- w.draw=()=>{const l=[me+' (you)',...others.map(p=>members.has(p.by)?nameOf(p.by):String(p.presence.porch).slice(0,16)+' (guest)')];$('#livef',w).textContent=l.join(', ');const ms=db?[...members]:local?[['me',local]]:[];$('#mems',w).innerHTML=ms.map(([id,m])=>`<li><button data-mem="${esc(id)}"><span style="width:50%"><b>${esc(db?nameOf(id):m.name)}</b></span><span>${esc(txt(m.town,30))}</span></button></li>`).join('')||'<li style="padding:12px">Nobody has signed up yet. Sign off to be the first.</li>'};w.draw();
+ w.draw=()=>{const g=others.filter(p=>!members.has(p.by)).length,l=[me+' (you)',...new Set(others.filter(p=>members.has(p.by)&&!blocked.has(p.by)).map(p=>nameOf(p.by))),...(g?[g+(g>1?' guests':' guest')]:[])];$('#livef',w).textContent=l.join(', ');const ms=db?[...members]:local?[['me',local]]:[];$('#mems',w).innerHTML=ms.map(([id,m])=>`<li><button data-mem="${esc(id)}"><span style="width:50%"><b>${esc(db?nameOf(id):m.name)}</b></span><span>${blocked.has(id)?'Blocked':esc(txt(m.town,30))}</span></button></li>`).join('')||'<li style="padding:12px">Nobody has signed up yet. Sign off to be the first.</li>'};w.draw();
  w.onclick=e=>{const b=e.target.closest('[data-im]');if(b)im(b.dataset.im);const q=e.target.closest('[data-mem]');if(q)profile(q.dataset.mem)}},
 parlors(){const w=win('parlors','Parlors',`<div class="fill"><select id="room" aria-label="Parlor">${Object.keys(PARLOR).map(r=>`<option>${r}</option>`).join('')}</select><div class="small" id="pstate" role="status"></div><div class="inset" role="log"></div><form class="row"><input id="ptext" aria-label="Say something" maxlength="200" autocomplete="off" placeholder="Say something"><button class="go">Say</button></form><label class="row" style="margin:0"><input id="regs" type="checkbox" style="width:24px;min-height:24px;flex:none"> Let the scripted regulars talk</label></div>`,540,500);if(!w)return;
  const log=$('.inset',w),sel=$('select',w),regs=$('#regs',w),names=Object.keys(FOLKS),reg=n=>n+' (regular)';let t,i=0,seen=new Set();regs.checked=load('regs',true);
  const amb=()=>{const l=PARLOR[sel.value];if(regs.checked)line(log,reg(pick(names)),l[i++%l.length]);t=setTimeout(amb,9000+Math.random()*9000)};
- w.draw=()=>{$('#pstate',w).textContent=state;for(const l of liveLines(sel.value))if(!seen.has(l.k)){seen.add(l.k);line(log,l.who,l.x)}};
+ w.draw=()=>{$('#pstate',w).textContent=state;for(const l of liveLines(sel.value))if(!seen.has(l.k)){seen.add(l.k);line(log,l.who,l.x,l.id===uid?null:l)}};
+ w.redo=()=>{log.textContent='';seen=new Set();w.draw()};
  const enter=()=>{clearTimeout(t);log.textContent='';seen=new Set();i=0;line(log,'Porchlight',`you walked into ${sel.value}`);w.draw();t=setTimeout(amb,2500)};
  sel.onchange=enter;regs.onchange=()=>save('regs',regs.checked);enter();w.bye=()=>{clearTimeout(t);w.gone=1};
  $('form',w).onsubmit=e=>{e.preventDefault();const x=$('#ptext',w),v=x.value.trim(),r=sel.value;if(!v)return;if(db&&!ready)return toast('Still connecting. Try again in a moment.');if(db&&!mine())return toast('Sign up first: sign off, then choose Sign up.');x.value='';
@@ -272,14 +286,19 @@ function mailed(){save('mail',mail);wins.get('letters')?.draw();const p=wins.get
 function read(id){const m=mail.find(x=>x.id===id);if(!m)return;if(!m.read){m.read=1;mailed()}
  const k='m'+id,w=win(k,m.sub,`<div class="fill"><div><b>${esc(m.from)}</b></div><div class="inset" style="white-space:pre-wrap">${esc(m.text)}</div><div class="row">${m.sent?'':'<button data-re class="go">Write back</button>'}<button data-del>Throw away</button></div></div>`,460,350);if(!w)return;
  w.addEventListener('click',e=>{if(e.target.closest('[data-re]'))OPEN.write(m.from,m.sub.startsWith('RE: ')?m.sub:'RE: '+m.sub);if(e.target.closest('[data-del]')){mail=mail.filter(x=>x!==m);shut(k);mailed()}})}
-function profile(id){const m=id==='me'?local:members.get(id);if(!m)return;win('p'+id,(id==='me'?m.name:nameOf(id))+"'s porch",`<article><svg viewBox="0 0 56 64" width="56" aria-hidden="true"><path d="M10 24Q28 0 46 24z" fill="#c8452d"/><path d="M14 24h28l-5 28H19z" fill="${lampOf(m)}" stroke="#4a1f4f" stroke-width="2"/><path d="M15 52h26v7H15z" fill="#c8452d"/></svg><h2>${esc(id==='me'?m.name:nameOf(id))}</h2><p>${esc(txt(m.town,30)||'Somewhere out there')}</p><p>${esc(txt(m.about,160)||'Nothing on the nameplate yet.')}</p><p class="small">Member since ${new Date(+m.joined||Date.now()).toLocaleDateString()}</p></article>`,360,340)}
+function profile(id,l){const self=id==='me'||id===uid,m=id==='me'?local:members.get(id),k='p'+id;if(!m)return toast('That account is closed.');const nm=id==='me'?m.name:nameOf(id);shut(k);
+ const w=win(k,nm+"'s porch",`<article><svg viewBox="0 0 56 64" width="56" aria-hidden="true"><path d="M10 24Q28 0 46 24z" fill="#c8452d"/><path d="M14 24h28l-5 28H19z" fill="${lampOf(m)}" stroke="#4a1f4f" stroke-width="2"/><path d="M15 52h26v7H15z" fill="#c8452d"/></svg><h2>${esc(nm)}</h2><p>${esc(txt(m.town,30)||'Somewhere out there')}</p><p>${esc(txt(m.about,160)||'Nothing on the nameplate yet.')}</p><p class="small">Member since ${new Date(+m.joined||Date.now()).toLocaleDateString()}</p></article>${self?'':`<div style="padding-top:12px"><button data-block></button><p class="small" style="margin:6px 0 14px">Blocking hides them from you. They are not told.</p><form><h3 style="margin-bottom:8px">Report ${l?'this message':'this profile'}</h3>${l?`<p class="inset">${esc(l.x)}</p>`:''}<label>What is wrong? <select>${REASONS.map(x=>`<option>${x}</option>`).join('')}</select></label><button class="go">Send report</button><p class="small" role="status" style="margin-top:8px">Only the person who runs Porchlight sees reports.</p></form></div>`}`,400,self?340:560);if(self)return;
+ const b=$('[data-block]',w),f=$('form',w),note=$('[role=status]',w),show=()=>b.textContent=blocked.has(id)?'Unblock '+nm:'Block '+nm;show();
+ b.onclick=()=>{setBlock(id,!blocked.has(id));show();toast(blocked.has(id)?`${nm} is blocked. Unblock them from Neighbors.`:`${nm} is unblocked.`)};
+ f.onsubmit=async e=>{e.preventDefault();if(!mine()){note.textContent='Sign up first to send a report. You can still block them.';return}const g=$('button',f);g.disabled=true;
+  try{await report(id,l,$('select',f).value);note.textContent='Report sent. Thank you.'}catch(x){note.textContent=x?.code==='23505'?'You already reported this.':x?.code==='P0001'?'That is a lot of reports. Try again in an hour.':x?.code==='P0002'?'That is already gone.':'That did not send. Try again.';g.disabled=x?.code==='23505'}}}
 function im(who){const w=win('im'+who,who,`<div class="fill"><div class="inset" role="log"></div><form class="row"><input aria-label="Message ${who}" maxlength="200" autocomplete="off"><button class="go">Send</button></form></div>`,400,320);if(!w)return;const l=$('.inset',w),x=$('input',w);w.bye=()=>w.gone=1;
  const talk=(t,ms)=>later(()=>{if(!w.gone){line(l,who,t);knock()}},ms);talk(FOLKS[who].hi,900);x.focus();
  $('form',w).onsubmit=e=>{e.preventDefault();const v=x.value.trim();if(!v)return;line(l,me,v);x.value='';talk(reply(who,v),1200+Math.random()*1800)}}
 
 /* ---------- going on and off line ---------- */
 const named=()=>{me=$('#name').value.trim()||'NightMoth98';save('name',me)};
-function signon(){run++;on=true;started=Date.now();$('#gate').hidden=true;$('#app').hidden=false;OPEN.porch();chime();here()}
+function signon(){tried=true;run++;on=true;started=Date.now();$('#gate').hidden=true;$('#app').hidden=false;OPEN.porch();chime();here()}
 function signoff(){on=false;here();run++;timers.forEach(clearTimeout);timers=[];[...wins.keys()].forEach(shut);$('#toast').hidden=true;$('#app').hidden=true;$('#gate').hidden=false;idle()}
 function idle(){hush();$('#signup').hidden=true;$('#dial').hidden=true;$('#signon').hidden=false}
 function dial(){named();audio();modem();$('#signon').hidden=true;$('#dial').hidden=false;const r=++run,m=$('#moth'),lit=v=>{$('#halo').setAttribute('opacity',v?.45:.08);$('#bulb').setAttribute('fill',v?'#ffe39a':'#6d5a50')};lit(0);m.style.transform='none';
@@ -291,7 +310,8 @@ $('#cancel').onclick=()=>{run++;idle()};
 $('#name').value=load('name','NightMoth98');
 /* ---------- accounts ---------- */
 const serr=t=>$('#serr').textContent=t;let sure=0;
-$('#join').onclick=()=>{const m=mine();serr('');sure=0;$('#sdel').textContent='Close my account';$('#suh').textContent=m?'My account':'Sign up';$('#sgo').textContent=m?'Save changes':'Create my account';$('#sdel').hidden=!m;$('#sname').value=m?.name||'';$('#stown').value=m?.town||'';$('#sabout').value=m?.about||'';$('#slamp').value=lampOf(m);
+$('#keep').checked=load('keep',true);$('#keep').onchange=()=>save('keep',$('#keep').checked);
+$('#join').onclick=()=>{tried=true;const m=mine();serr('');sure=0;$('#sdel').textContent='Close my account';$('#suh').textContent=m?'My account':'Sign up';$('#sgo').textContent=m?'Save changes':'Create my account';$('#sdel').hidden=!m;$('#sname').value=m?.name||'';$('#stown').value=m?.town||'';$('#sabout').value=m?.about||'';$('#slamp').value=lampOf(m);
  $('#swhere').textContent=hosted()?'No password needed: your account goes with your Claude sign-in. Everyone who can open this page can see what you put here.':db||pending?'No password or email needed. Your account lives on this computer, so it is lost if you clear its data or switch computers. Everyone using Porchlight can see what you put here.':'No connection right now, so this account will only work on this computer.';$('#signon').hidden=true;$('#signup').hidden=false;$('#sname').focus()};
 $('#sback').onclick=idle;
 const cant='That did not save. You may only have permission to look around here.';

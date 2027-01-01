@@ -11,6 +11,10 @@ Sign up with just a porch name: no email or password. Your account lives on your
 
 The parlors and member profiles are public to anyone using Porchlight. Anyone marked "(regular)" is scripted, and so are the people who answer letters. Without a connection, only the scripted characters are there.
 
+## Blocking and reporting
+
+Click someone's name in a parlor or in Neighbors. Blocking hides them on your computer only, and they are not told. Reports go to a private table that only the project's owner can read.
+
 ## Building
 
 - `windows\build.cmd` builds the .exe with the C# compiler included with Windows.
